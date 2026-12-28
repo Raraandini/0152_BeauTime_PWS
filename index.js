@@ -6,6 +6,8 @@ const {
     connectDatabase
 } = require("./models");
 
+const apiRoutes = require("./routes/api");
+
 const app = express();
 
 const PORT = process.env.PORT || 3000;
@@ -43,6 +45,9 @@ app.get("/api/health", async (req, res) => {
         });
     }
 });
+
+// API Routes
+app.use("/api", apiRoutes);
 
 // Endpoint Not Found
 app.use((req, res) => {
