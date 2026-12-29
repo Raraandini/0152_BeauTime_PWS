@@ -1,55 +1,84 @@
 "use strict";
 
-const express = require("express");
+const router = require("express").Router();
+const { connectDatabase } = require("../models");
+const auth = require("../middleware/authMiddleware");
+const role = require("../middleware/roleMiddleware");
+const {
+    validateId, validateLayanan, validateJadwal,
+    validateBooking, validateStatusBooking
+} = require("../middleware/validationMiddleware");
+const { sendResponse } = require("../middleware/errorMiddleware");
 
-const router = express.Router();
+const account = require("../controller/authController");
+const user = require("../controller/userController");
+const kategori = require("../controller/kategoriController");
+const layanan = require("../controller/layananController");
+const jadwal = require("../controller/jadwalController");
+const booking = require("../controller/bookingController");
 
-// Import controller
-const authController = require(
-    "../controller/authController"
-);
+const admin = role("admin");
+const pelanggan = role("pelanggan");
+const keduaPeran = role(["admin", "pelanggan"]);
 
-// Import middleware
-const authMiddleware = require(
-    "../middleware/authMiddleware"
-);
+// Semua path di bawah dipasang sekali pada /api oleh index.js.
+router.get("/health", async (req, res) => {
+    try {
+        await connectDatabase();
+        return sendResponse(res, 200, "BeauTime API berjalan dengan baik", {
+            application: "BeauTime API",
+            version: "1.0.0",
+            database: "connected",
+            status: "online"
+        });
+    } catch (error) {
+        console.error("Koneksi PostgreSQL gagal", error.name);
+        return sendResponse(res, 503, "Layanan belum tersedia");
+    }
+});
 
-const roleMiddleware = require(
-    "../middleware/roleMiddleware"
-);
+// Autentikasi dan profil. Refresh dan logout menerima refresh_token di body.
+router.post("/auth/register", account.register);
+router.post("/auth/login", account.login);
+router.post("/auth/refresh", account.refreshToken);
+router.post("/auth/logout", account.logout);
+router.get("/auth/me", auth, keduaPeran, account.me);
+router.put("/auth/me", auth, keduaPeran, user.updateProfile);
+router.put("/auth/password", auth, keduaPeran, user.changePassword);
 
-// Authentication Routes
+// Pelanggan
+router.post("/pelanggan", auth, admin, user.create);
+router.get("/pelanggan", auth, admin, user.getAll);
+router.get("/pelanggan/:id", auth, admin, user.getById);
+router.put("/pelanggan/:id", auth, admin, user.update);
+router.delete("/pelanggan/:id", auth, admin, user.remove);
 
-// Registrasi pelanggan
-router.post(
-    "/auth/register",
-    authController.register
-);
+// Kategori
+router.post("/kategori", auth, admin, kategori.create);
+router.get("/kategori", auth, keduaPeran, kategori.getAll);
+router.get("/kategori/:id", auth, keduaPeran, kategori.getById);
+router.put("/kategori/:id", auth, admin, kategori.update);
+router.delete("/kategori/:id", auth, admin, kategori.remove);
 
-// Login pengguna
-router.post(
-    "/auth/login",
-    authController.login
-);
+// Layanan
+router.post("/layanan", auth, admin, validateLayanan, layanan.create);
+router.get("/layanan", auth, keduaPeran, layanan.getAll);
+router.get("/layanan/:id", auth, keduaPeran, validateId, layanan.getById);
+router.put("/layanan/:id", auth, admin, validateId, validateLayanan, layanan.update);
+router.delete("/layanan/:id", auth, admin, validateId, layanan.remove);
 
-// Memperbarui access token dan refresh token
-router.post(
-    "/auth/refresh",
-    authController.refreshToken
-);
+// Jadwal
+router.post("/jadwal", auth, admin, validateJadwal, jadwal.create);
+router.get("/jadwal", auth, keduaPeran, jadwal.getAll);
+router.get("/jadwal/:id", auth, keduaPeran, validateId, jadwal.getById);
+router.put("/jadwal/:id", auth, admin, validateId, validateJadwal, jadwal.update);
+router.delete("/jadwal/:id", auth, admin, validateId, jadwal.remove);
 
-// Logout pengguna
-router.post(
-    "/auth/logout",
-    authController.logout
-);
-
-// Profil pengguna admin dan pelanggan
-router.get(
-    "/auth/me",
-    authMiddleware,
-    roleMiddleware(["admin", "pelanggan"]),
-    authController.me
-);
+// Booking
+router.post("/booking", auth, pelanggan, validateBooking, booking.create);
+router.get("/booking", auth, keduaPeran, booking.getAll);
+router.get("/booking/:id", auth, keduaPeran, validateId, booking.getById);
+router.put("/booking/:id", auth, admin, validateId, validateStatusBooking, booking.update);
+router.delete("/booking/:id", auth, pelanggan, validateId, booking.remove);
 
 module.exports = router;
