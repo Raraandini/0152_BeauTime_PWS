@@ -9,6 +9,15 @@ const authController = require(
     "../controller/authController"
 );
 
+// Import middleware
+const authMiddleware = require(
+    "../middleware/authMiddleware"
+);
+
+const roleMiddleware = require(
+    "../middleware/roleMiddleware"
+);
+
 // Authentication Routes
 
 // Registrasi pelanggan
@@ -35,9 +44,11 @@ router.post(
     authController.logout
 );
 
-// Mengambil profil pengguna
+// Profil pengguna admin dan pelanggan
 router.get(
     "/auth/me",
+    authMiddleware,
+    roleMiddleware(["admin", "pelanggan"]),
     authController.me
 );
 
