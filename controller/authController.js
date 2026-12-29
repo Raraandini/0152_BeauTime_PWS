@@ -9,9 +9,47 @@ const {
 
 const { User } = require("../models");
 
+const {
+    createSession,
+    refreshSession,
+    getSessionUser,
+    logoutSession
+} = require("../services/sessionService");
+
 const SALT_ROUNDS = 12;
 
-// Registrasi akun pelanggan
+// Format response JSON
+function sendResponse(res, statusCode, message, data = null) {
+    return res.status(statusCode).json({
+        success: statusCode >= 200 && statusCode < 300,
+        message,
+        data
+    });
+}
+
+// Penanganan kesalahan server
+function serverError(res, error) {
+    console.error("Authentication error:", error.name);
+
+    return sendResponse(
+        res,
+        500,
+        "Terjadi kesalahan pada server"
+    );
+}
+
+// Mengambil data profil pengguna
+function userProfile(user) {
+    return {
+        id_user: user.id_user,
+        nama: user.nama,
+        email: user.email,
+        no_hp: user.no_hp,
+        role: user.role
+    };
+}
+
+// REGISTRASI PENGGUNA
 async function register(req, res) {
     try {
         const {
@@ -28,11 +66,11 @@ async function register(req, res) {
             no_hp == null ||
             password == null
         ) {
-            return res.status(400).json({
-                success: false,
-                message: "Semua data wajib diisi",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Semua data wajib diisi"
+            );
         }
 
         // Validasi tipe data
@@ -42,11 +80,11 @@ async function register(req, res) {
             typeof no_hp !== "string" ||
             typeof password !== "string"
         ) {
-            return res.status(400).json({
-                success: false,
-                message: "Input tidak valid",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Input tidak valid"
+            );
         }
 
         // Normalisasi data
@@ -61,85 +99,85 @@ async function register(req, res) {
             nomorHp === "" ||
             password.trim() === ""
         ) {
-            return res.status(400).json({
-                success: false,
-                message: "Semua data wajib diisi",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Semua data wajib diisi"
+            );
         }
 
         // Validasi panjang nama
         if (Array.from(namaUser).length > 100) {
-            return res.status(400).json({
-                success: false,
-                message: "Nama maksimal 100 karakter",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Nama maksimal 100 karakter"
+            );
         }
 
         // Validasi panjang email
         if (Buffer.byteLength(emailUser, "utf8") > 100) {
-            return res.status(400).json({
-                success: false,
-                message: "Email maksimal 100 karakter",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Email maksimal 100 karakter"
+            );
         }
 
         // Validasi format email
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (!emailRegex.test(emailUser)) {
-            return res.status(400).json({
-                success: false,
-                message: "Format email tidak valid",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Format email tidak valid"
+            );
         }
 
         // Validasi nomor HP
         const phoneRegex = /^\+?[0-9]{10,15}$/;
 
         if (!phoneRegex.test(nomorHp)) {
-            return res.status(400).json({
-                success: false,
-                message: "Nomor HP harus terdiri dari 10-15 digit",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Nomor HP harus terdiri dari 10-15 digit"
+            );
         }
 
         // Validasi panjang minimal password
         if (Array.from(password).length < 6) {
-            return res.status(400).json({
-                success: false,
-                message: "Password minimal 6 karakter",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Password minimal 6 karakter"
+            );
         }
 
-        // Validasi batas maksimum password bcrypt
+        // Validasi panjang maksimal password
         if (Buffer.byteLength(password, "utf8") > 72) {
-            return res.status(400).json({
-                success: false,
-                message: "Password maksimal 72 byte",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Password maksimal 72 byte"
+            );
         }
 
-        // Validasi karakter null pada password
+        // Validasi karakter null
         if (
             password.includes("\0") ||
             namaUser.includes("\0") ||
             emailUser.includes("\0")
         ) {
-            return res.status(400).json({
-                success: false,
-                message: "Input mengandung karakter tidak valid",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                "Input mengandung karakter tidak valid"
+            );
         }
 
-        // Memeriksa apakah email sudah terdaftar
+        // Memeriksa email terdaftar
         const existingUser = await User.findOne({
             where: {
                 email: emailUser
@@ -148,11 +186,11 @@ async function register(req, res) {
         });
 
         if (existingUser) {
-            return res.status(409).json({
-                success: false,
-                message: "Email sudah terdaftar",
-                data: null
-            });
+            return sendResponse(
+                res,
+                409,
+                "Email sudah terdaftar"
+            );
         }
 
         // Hashing password menggunakan bcrypt
@@ -161,7 +199,7 @@ async function register(req, res) {
             SALT_ROUNDS
         );
 
-        // Menyimpan akun pelanggan ke database
+        // Menyimpan akun pelanggan
         const newUser = await User.create({
             nama: namaUser,
             email: emailUser,
@@ -171,52 +209,309 @@ async function register(req, res) {
             refresh_token: null
         });
 
-        // Response registrasi berhasil
-        return res.status(201).json({
-            success: true,
-            message: "Registrasi berhasil",
-            data: {
-                id_user: newUser.id_user,
-                nama: newUser.nama,
-                email: newUser.email,
-                no_hp: newUser.no_hp,
-                role: newUser.role
-            }
-        });
+        return sendResponse(
+            res,
+            201,
+            "Registrasi berhasil",
+            userProfile(newUser)
+        );
 
     } catch (error) {
-
-        // Menangani duplikasi email dari database
         if (error instanceof UniqueConstraintError) {
-            return res.status(409).json({
-                success: false,
-                message: "Email sudah terdaftar",
-                data: null
-            });
+            return sendResponse(
+                res,
+                409,
+                "Email sudah terdaftar"
+            );
         }
 
-        // Menangani validasi model Sequelize
         if (error instanceof ValidationError) {
-            return res.status(400).json({
-                success: false,
-                message:
-                    error.errors[0]?.message ||
-                    "Data pengguna tidak valid",
-                data: null
-            });
+            return sendResponse(
+                res,
+                400,
+                error.errors[0]?.message ||
+                    "Data pengguna tidak valid"
+            );
         }
 
-        // Menangani kesalahan server
-        console.error("Registration error:", error.name);
+        return serverError(res, error);
+    }
+}
 
-        return res.status(500).json({
-            success: false,
-            message: "Terjadi kesalahan pada server",
-            data: null
+// LOGIN PENGGUNA
+async function login(req, res) {
+    try {
+        const {
+            email,
+            password
+        } = req.body || {};
+
+        // Validasi kelengkapan data
+        if (email == null || password == null) {
+            return sendResponse(
+                res,
+                400,
+                "Email dan password wajib diisi"
+            );
+        }
+
+        // Validasi tipe data
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return sendResponse(
+                res,
+                400,
+                "Input tidak valid"
+            );
+        }
+
+        const emailUser = email.trim().toLowerCase();
+
+        // Validasi input kosong
+        if (
+            emailUser === "" ||
+            password.trim() === ""
+        ) {
+            return sendResponse(
+                res,
+                400,
+                "Email dan password wajib diisi"
+            );
+        }
+
+        // Validasi format email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (
+            Buffer.byteLength(emailUser, "utf8") > 100 ||
+            emailUser.includes("\0") ||
+            !emailRegex.test(emailUser)
+        ) {
+            return sendResponse(
+                res,
+                400,
+                "Format email tidak valid"
+            );
+        }
+
+        // Validasi batas password
+        if (
+            Buffer.byteLength(password, "utf8") > 72 ||
+            password.includes("\0")
+        ) {
+            return sendResponse(
+                res,
+                401,
+                "Email atau password salah"
+            );
+        }
+
+        // Mencari pengguna berdasarkan email
+        const user = await User.findOne({
+            where: {
+                email: emailUser
+            },
+            attributes: [
+                "id_user",
+                "nama",
+                "email",
+                "password_hash",
+                "no_hp",
+                "role"
+            ]
         });
+
+        if (!user) {
+            return sendResponse(
+                res,
+                401,
+                "Email atau password salah"
+            );
+        }
+
+        // Verifikasi password menggunakan bcrypt
+        const validPassword = await bcrypt.compare(
+            password,
+            user.password_hash
+        );
+
+        if (!validPassword) {
+            return sendResponse(
+                res,
+                401,
+                "Email atau password salah"
+            );
+        }
+
+        // Membuat sesi dan pasangan JWT
+        const tokens = await createSession(user);
+
+        if (!tokens) {
+            return sendResponse(
+                res,
+                401,
+                "Data akun berubah, silakan login ulang"
+            );
+        }
+
+        res.set("Cache-Control", "no-store");
+
+        return sendResponse(
+            res,
+            200,
+            "Login berhasil",
+            {
+                access_token: tokens.access_token,
+                refresh_token: tokens.refresh_token,
+                user: userProfile(user)
+            }
+        );
+
+    } catch (error) {
+        return serverError(res, error);
+    }
+}
+
+// REFRESH TOKEN
+async function refreshToken(req, res) {
+    try {
+        const { refresh_token } = req.body || {};
+
+        // Validasi refresh token
+        if (
+            typeof refresh_token !== "string" ||
+            refresh_token.trim() === ""
+        ) {
+            return sendResponse(
+                res,
+                400,
+                "Refresh token wajib diisi"
+            );
+        }
+
+        // Memperbarui pasangan token
+        const tokens = await refreshSession(
+            refresh_token.trim()
+        );
+
+        if (!tokens) {
+            return sendResponse(
+                res,
+                401,
+                "Refresh token tidak valid atau kedaluwarsa"
+            );
+        }
+
+        res.set("Cache-Control", "no-store");
+
+        return sendResponse(
+            res,
+            200,
+            "Token berhasil diperbarui",
+            {
+                access_token: tokens.access_token,
+                refresh_token: tokens.refresh_token
+            }
+        );
+
+    } catch (error) {
+        return serverError(res, error);
+    }
+}
+
+// LOGOUT PENGGUNA
+async function logout(req, res) {
+    try {
+        const { refresh_token } = req.body || {};
+
+        // Validasi refresh token
+        if (
+            typeof refresh_token !== "string" ||
+            refresh_token.trim() === ""
+        ) {
+            return sendResponse(
+                res,
+                400,
+                "Refresh token wajib diisi"
+            );
+        }
+
+        // Mengakhiri sesi pengguna
+        const logoutSuccess = await logoutSession(
+            refresh_token.trim()
+        );
+
+        if (!logoutSuccess) {
+            return sendResponse(
+                res,
+                401,
+                "Refresh token tidak valid atau sudah logout"
+            );
+        }
+
+        return sendResponse(
+            res,
+            200,
+            "Logout berhasil"
+        );
+
+    } catch (error) {
+        return serverError(res, error);
+    }
+}
+
+// PROFIL PENGGUNA
+async function me(req, res) {
+    try {
+        const authorization =
+            req.get("Authorization") || "";
+
+        // Mengambil Bearer Token
+        const match = authorization
+            .trim()
+            .match(/^Bearer\s+(\S+)$/i);
+
+        if (!match) {
+            return sendResponse(
+                res,
+                401,
+                "Access token wajib disertakan"
+            );
+        }
+
+        const accessToken = match[1];
+
+        // Memeriksa token dan sesi aktif
+        const user = await getSessionUser(accessToken);
+
+        if (!user) {
+            return sendResponse(
+                res,
+                401,
+                "Sesi tidak valid atau sudah berakhir"
+            );
+        }
+
+        res.set("Cache-Control", "no-store");
+
+        return sendResponse(
+            res,
+            200,
+            "Data profil berhasil diambil",
+            userProfile(user)
+        );
+
+    } catch (error) {
+        return serverError(res, error);
     }
 }
 
 module.exports = {
-    register
+    register,
+    login,
+    refreshToken,
+    logout,
+    me
 };
