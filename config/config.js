@@ -18,7 +18,14 @@ const production = {
     dialectOptions: {
         ssl: {
             require: true,
-            rejectUnauthorized: true
+            rejectUnauthorized: true,
+
+            ca: process.env.SUPABASE_CA_BASE64
+                ? Buffer.from(
+                    process.env.SUPABASE_CA_BASE64,
+                    "base64"
+                ).toString("utf8")
+                : undefined
         }
     }
 };
