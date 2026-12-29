@@ -1,0 +1,3963 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "BeauTime · API Reservasi Salon",
+    "version": "1.0.0",
+    "description": "Rara Andini Batrisyia · 20240140152 · Pengembangan Web Service\n\nGunakan POST /auth/login, lalu masukkan access_token melalui Authorize tanpa awalan Bearer. Refresh dan logout menggunakan refresh_token di body. Setelah refresh, simpan kedua token terbaru. Semua ID dan tanggal contoh perlu disesuaikan dengan data lokal. Jam salon mengikuti WIB."
+  },
+  "servers": [
+    {
+      "url": "/api",
+      "description": "Server BeauTime yang sedang dibuka"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Server",
+      "description": "Status koneksi PostgreSQL."
+    },
+    {
+      "name": "Akun",
+      "description": "Registrasi, sesi JWT dan profil pribadi."
+    },
+    {
+      "name": "Pelanggan",
+      "description": "Pengelolaan pelanggan oleh admin."
+    },
+    {
+      "name": "Kategori",
+      "description": "Pengelompokan layanan salon."
+    },
+    {
+      "name": "Layanan",
+      "description": "Perawatan, harga, dan durasi."
+    },
+    {
+      "name": "Jadwal",
+      "description": "Slot operasional dalam WIB (Asia/Jakarta)."
+    },
+    {
+      "name": "Booking",
+      "description": "Reservasi, nomor antrean, status, dan pembatalan."
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Server"
+        ],
+        "summary": "Pemeriksaan koneksi",
+        "operationId": "health",
+        "description": "Publik.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Pemeriksaan koneksi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Koneksi"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Pendaftaran pelanggan",
+        "operationId": "register",
+        "description": "Publik. Pendaftaran selalu membuat akun pelanggan. Lanjutkan dengan login.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Pendaftaran pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DaftarInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Login",
+        "operationId": "login",
+        "description": "Publik. Login mengganti sesi lama milik akun yang sama.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Login berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Sesi"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Pembaruan token",
+        "operationId": "refresh",
+        "description": "Pemilik refresh token aktif. Pasangan token sebelumnya berhenti berlaku.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Pembaruan token berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PasanganToken"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Logout",
+        "operationId": "logout",
+        "description": "Pemilik refresh token aktif. Refresh token terbaru diperlukan untuk mencabut sesi.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Logout berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Pengambilan profil sendiri",
+        "operationId": "me",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pengambilan profil sendiri berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Perubahan profil sendiri",
+        "operationId": "editMe",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan profil sendiri berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password": {
+      "put": {
+        "tags": [
+          "Akun"
+        ],
+        "summary": "Perubahan kata sandi",
+        "operationId": "changePassword",
+        "description": "Admin dan pelanggan. Kata sandi baru harus berbeda. Login kembali setelah berhasil.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan kata sandi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UbahSandiInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pelanggan": {
+      "post": {
+        "tags": [
+          "Pelanggan"
+        ],
+        "summary": "Penambahan pelanggan",
+        "operationId": "createUser",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Penambahan pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DaftarInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Pelanggan"
+        ],
+        "summary": "Daftar dan pencarian pelanggan",
+        "operationId": "listUsers",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar dan pencarian pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Pengguna"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "Nama, email, atau nomor HP.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/pelanggan/{id}": {
+      "get": {
+        "tags": [
+          "Pelanggan"
+        ],
+        "summary": "Detail pelanggan",
+        "operationId": "userDetail",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Pelanggan"
+        ],
+        "summary": "Perubahan pelanggan",
+        "operationId": "editUser",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Pengguna"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pelanggan"
+        ],
+        "summary": "Penghapusan pelanggan",
+        "operationId": "deleteUser",
+        "description": "Khusus admin. Akun admin dan pelanggan dengan riwayat reservasi dilindungi.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Penghapusan pelanggan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/kategori": {
+      "post": {
+        "tags": [
+          "Kategori"
+        ],
+        "summary": "Penambahan kategori",
+        "operationId": "createCategory",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Penambahan kategori berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Kategori"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KategoriInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Kategori"
+        ],
+        "summary": "Daftar dan pencarian kategori",
+        "operationId": "listCategories",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar dan pencarian kategori berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Kategori"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Data kategori berhasil diambil",
+                  "data": [
+                    {
+                      "id_kategori": 1,
+                      "nama_kategori": "Hair Care",
+                      "deskripsi": "Perawatan rambut dan kulit kepala"
+                    },
+                    {
+                      "id_kategori": 2,
+                      "nama_kategori": "Facial Care",
+                      "deskripsi": "Perawatan wajah"
+                    },
+                    {
+                      "id_kategori": 3,
+                      "nama_kategori": "Nail Care",
+                      "deskripsi": "Perawatan dan dekorasi kuku"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "Nama kategori.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/kategori/{id}": {
+      "get": {
+        "tags": [
+          "Kategori"
+        ],
+        "summary": "Detail kategori beserta layanan",
+        "operationId": "categoryDetail",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail kategori beserta layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DetailKategori"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Kategori"
+        ],
+        "summary": "Perubahan kategori",
+        "operationId": "editCategory",
+        "description": "Khusus admin.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan kategori berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Kategori"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KategoriInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Kategori"
+        ],
+        "summary": "Penghapusan kategori",
+        "operationId": "deleteCategory",
+        "description": "Khusus admin. Lepaskan layanan terkait terlebih dahulu.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Penghapusan kategori berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/layanan": {
+      "post": {
+        "tags": [
+          "Layanan"
+        ],
+        "summary": "Penambahan layanan",
+        "operationId": "createService",
+        "description": "Khusus admin. Periksa id_kategori melalui GET /kategori. Jika layanan sudah ada, gunakan GET /layanan untuk mengeceknya.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Penambahan layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Layanan"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayananInput"
+              },
+              "examples": {
+                "Hair Spa": {
+                  "summary": "Hair Spa",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Hair Spa",
+                    "deskripsi": "Perawatan rambut dan kulit kepala",
+                    "harga": 85000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Facial Treatment": {
+                  "summary": "Facial Treatment",
+                  "value": {
+                    "id_kategori": 2,
+                    "nama_layanan": "Facial Treatment",
+                    "deskripsi": "Perawatan dan pembersihan kulit wajah",
+                    "harga": 100000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Creambath": {
+                  "summary": "Creambath",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Creambath",
+                    "deskripsi": "Perawatan rambut dengan pijatan kepala",
+                    "harga": 65000,
+                    "durasi_menit": 45
+                  }
+                },
+                "Nail Art": {
+                  "summary": "Nail Art",
+                  "value": {
+                    "id_kategori": 3,
+                    "nama_layanan": "Nail Art",
+                    "deskripsi": "Perawatan dan dekorasi kuku",
+                    "harga": 75000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Haircut": {
+                  "summary": "Haircut",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Haircut",
+                    "deskripsi": "Potong rambut sesuai pilihan pelanggan",
+                    "harga": 50000,
+                    "durasi_menit": 30
+                  }
+                },
+                "Hair Coloring": {
+                  "summary": "Hair Coloring",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Hair Coloring",
+                    "deskripsi": "Pewarnaan rambut sesuai pilihan pelanggan",
+                    "harga": 200000,
+                    "durasi_menit": 120
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Layanan"
+        ],
+        "summary": "Daftar dan pencarian layanan",
+        "operationId": "listServices",
+        "description": "Admin dan pelanggan. Kosongkan filter untuk melihat semua layanan. Coba keyword Hair Spa atau Nail Care. ID pada contoh hanya ilustrasi.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar dan pencarian layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Layanan"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Data layanan berhasil diambil",
+                  "data": [
+                    {
+                      "id_layanan": 1,
+                      "id_kategori": 1,
+                      "nama_layanan": "Hair Spa",
+                      "deskripsi": "Perawatan rambut dan kulit kepala",
+                      "harga": "85000.00",
+                      "durasi_menit": 60,
+                      "kategori": {
+                        "id_kategori": 1,
+                        "nama_kategori": "Hair Care"
+                      }
+                    },
+                    {
+                      "id_layanan": 5,
+                      "id_kategori": 2,
+                      "nama_layanan": "Facial Treatment",
+                      "deskripsi": "Perawatan dan pembersihan kulit wajah",
+                      "harga": "100000.00",
+                      "durasi_menit": 60,
+                      "kategori": {
+                        "id_kategori": 2,
+                        "nama_kategori": "Facial Care"
+                      }
+                    },
+                    {
+                      "id_layanan": 2,
+                      "id_kategori": 1,
+                      "nama_layanan": "Creambath",
+                      "deskripsi": "Perawatan rambut dengan pijatan kepala",
+                      "harga": "65000.00",
+                      "durasi_menit": 45,
+                      "kategori": {
+                        "id_kategori": 1,
+                        "nama_kategori": "Hair Care"
+                      }
+                    },
+                    {
+                      "id_layanan": 9,
+                      "id_kategori": 3,
+                      "nama_layanan": "Nail Art",
+                      "deskripsi": "Perawatan dan dekorasi kuku",
+                      "harga": "75000.00",
+                      "durasi_menit": 60,
+                      "kategori": {
+                        "id_kategori": 3,
+                        "nama_kategori": "Nail Care"
+                      }
+                    },
+                    {
+                      "id_layanan": 3,
+                      "id_kategori": 1,
+                      "nama_layanan": "Haircut",
+                      "deskripsi": "Potong rambut sesuai pilihan pelanggan",
+                      "harga": "50000.00",
+                      "durasi_menit": 30,
+                      "kategori": {
+                        "id_kategori": 1,
+                        "nama_kategori": "Hair Care"
+                      }
+                    },
+                    {
+                      "id_layanan": 4,
+                      "id_kategori": 1,
+                      "nama_layanan": "Hair Coloring",
+                      "deskripsi": "Pewarnaan rambut sesuai pilihan pelanggan",
+                      "harga": "200000.00",
+                      "durasi_menit": 120,
+                      "kategori": {
+                        "id_kategori": 1,
+                        "nama_kategori": "Hair Care"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "Nama layanan atau kategori.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "id_kategori",
+            "in": "query",
+            "required": false,
+            "description": "Filter ID kategori.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ]
+      }
+    },
+    "/layanan/{id}": {
+      "get": {
+        "tags": [
+          "Layanan"
+        ],
+        "summary": "Detail layanan",
+        "operationId": "serviceDetail",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Layanan"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Layanan"
+        ],
+        "summary": "Perubahan layanan",
+        "operationId": "editService",
+        "description": "Khusus admin. Kirim semua kolom layanan, termasuk ID kategori.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Layanan"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayananInput"
+              },
+              "examples": {
+                "Hair Spa": {
+                  "summary": "Hair Spa",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Hair Spa",
+                    "deskripsi": "Perawatan rambut dan kulit kepala",
+                    "harga": 85000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Facial Treatment": {
+                  "summary": "Facial Treatment",
+                  "value": {
+                    "id_kategori": 2,
+                    "nama_layanan": "Facial Treatment",
+                    "deskripsi": "Perawatan dan pembersihan kulit wajah",
+                    "harga": 100000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Creambath": {
+                  "summary": "Creambath",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Creambath",
+                    "deskripsi": "Perawatan rambut dengan pijatan kepala",
+                    "harga": 65000,
+                    "durasi_menit": 45
+                  }
+                },
+                "Nail Art": {
+                  "summary": "Nail Art",
+                  "value": {
+                    "id_kategori": 3,
+                    "nama_layanan": "Nail Art",
+                    "deskripsi": "Perawatan dan dekorasi kuku",
+                    "harga": 75000,
+                    "durasi_menit": 60
+                  }
+                },
+                "Haircut": {
+                  "summary": "Haircut",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Haircut",
+                    "deskripsi": "Potong rambut sesuai pilihan pelanggan",
+                    "harga": 50000,
+                    "durasi_menit": 30
+                  }
+                },
+                "Hair Coloring": {
+                  "summary": "Hair Coloring",
+                  "value": {
+                    "id_kategori": 1,
+                    "nama_layanan": "Hair Coloring",
+                    "deskripsi": "Pewarnaan rambut sesuai pilihan pelanggan",
+                    "harga": 200000,
+                    "durasi_menit": 120
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Layanan"
+        ],
+        "summary": "Penghapusan layanan",
+        "operationId": "deleteService",
+        "description": "Khusus admin. Riwayat booking menghalangi penghapusan layanan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Penghapusan layanan berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/jadwal": {
+      "post": {
+        "tags": [
+          "Jadwal"
+        ],
+        "summary": "Penambahan jadwal",
+        "operationId": "createSlot",
+        "description": "Khusus admin. Pilih tanggal mendatang. Jam selesai harus sesudah jam mulai. Slot berurutan diperbolehkan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Penambahan jadwal berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Jadwal"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JadwalInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Jadwal"
+        ],
+        "summary": "Daftar dan pencarian jadwal",
+        "operationId": "listSlots",
+        "description": "Admin dan pelanggan. Pelanggan hanya melihat jadwal mendatang. Pencarian pelanggan menurut tanggal hanya mengembalikan slot yang bisa dipesan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar dan pencarian jadwal berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JadwalBaca"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "Data jadwal berhasil diambil",
+                  "data": [
+                    {
+                      "id_jadwal": 1,
+                      "tanggal": "2030-08-20",
+                      "jam_mulai": "09:00:00",
+                      "jam_selesai": "11:00:00",
+                      "status_tersedia": true,
+                      "bisa_dipesan": true
+                    },
+                    {
+                      "id_jadwal": 2,
+                      "tanggal": "2030-08-20",
+                      "jam_mulai": "11:00:00",
+                      "jam_selesai": "12:30:00",
+                      "status_tersedia": true,
+                      "bisa_dipesan": true
+                    },
+                    {
+                      "id_jadwal": 3,
+                      "tanggal": "2030-08-20",
+                      "jam_mulai": "17:00:00",
+                      "jam_selesai": "19:00:00",
+                      "status_tersedia": true,
+                      "bisa_dipesan": true
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "tanggal",
+            "in": "query",
+            "required": false,
+            "description": "Tanggal layanan dalam WIB.",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Tanggal kalender salon dalam WIB."
+            }
+          },
+          {
+            "name": "tersedia_saja",
+            "in": "query",
+            "required": false,
+            "description": "Gunakan 1 untuk membatasi hasil pada slot yang bisa dipesan.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/jadwal/{id}": {
+      "get": {
+        "tags": [
+          "Jadwal"
+        ],
+        "summary": "Detail jadwal",
+        "operationId": "slotDetail",
+        "description": "Admin dan pelanggan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail jadwal berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/JadwalBaca"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Jadwal"
+        ],
+        "summary": "Perubahan jadwal",
+        "operationId": "editSlot",
+        "description": "Khusus admin. Isi minimal satu kolom. Waktu slot yang memiliki riwayat booking dilindungi.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan jadwal berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Jadwal"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UbahJadwalInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jadwal"
+        ],
+        "summary": "Penghapusan jadwal",
+        "operationId": "deleteSlot",
+        "description": "Khusus admin. Slot dengan riwayat booking tidak dapat dihapus.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Penghapusan jadwal berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "nullable": true,
+                      "enum": [
+                        null
+                      ],
+                      "example": null
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      }
+    },
+    "/booking": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Pembuatan reservasi",
+        "operationId": "createBooking",
+        "description": "Khusus pelanggan. Ambil id_layanan dari GET /layanan dan id_jadwal dari GET /jadwal?tersedia_saja=true. Pilih slot yang cukup untuk durasi layanan. ID pelanggan berasal dari sesi. Nomor antrean dibuat otomatis.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Pembuatan reservasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Booking"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingInput"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Riwayat dan pencarian reservasi",
+        "operationId": "listBookings",
+        "description": "Admin dan pelanggan. Admin melihat semua reservasi. Pelanggan hanya melihat reservasi sendiri.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Riwayat dan pencarian reservasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Booking"
+                      }
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "description": "Nama pelanggan, nomor antrean, nama layanan, atau status.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/booking/{id}": {
+      "get": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Detail reservasi",
+        "operationId": "bookingDetail",
+        "description": "Admin dan pelanggan. Pelanggan hanya dapat membuka reservasi miliknya.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail reservasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DetailBooking"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Perubahan status reservasi",
+        "operationId": "editBooking",
+        "description": "Khusus admin. Ubah Menunggu menjadi Diproses, lalu Diproses menjadi Selesai.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perubahan status reservasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PerubahanBooking"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UbahStatusInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Booking"
+        ],
+        "summary": "Pembatalan reservasi",
+        "operationId": "cancelBooking",
+        "description": "Khusus pelanggan. Pemilik hanya bisa membatalkan status Menunggu sebelum jam mulai. Slot dibuka kembali dan riwayat tetap tersimpan.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pembatalan reservasi berhasil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PerubahanBooking"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID data pada URL.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "example": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Gunakan access_token dari login atau refresh."
+      }
+    },
+    "schemas": {
+      "ProfilInput": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Rani Putri"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100,
+            "example": "rani@example.com"
+          },
+          "no_hp": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "example": "081234567890"
+          }
+        },
+        "required": [
+          "nama",
+          "email",
+          "no_hp"
+        ]
+      },
+      "DaftarInput": {
+        "type": "object",
+        "properties": {
+          "nama": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Rani Putri"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100,
+            "example": "rani@example.com"
+          },
+          "no_hp": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "example": "081234567890"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "writeOnly": true,
+            "description": "Minimal 6 karakter dan maksimal 72 byte UTF-8."
+          }
+        },
+        "required": [
+          "nama",
+          "email",
+          "no_hp",
+          "password"
+        ]
+      },
+      "LoginInput": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100,
+            "example": "rani@example.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshInput": {
+        "type": "object",
+        "properties": {
+          "refresh_token": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true,
+            "description": "Gunakan refresh_token terbaru dari sesi ini."
+          }
+        },
+        "required": [
+          "refresh_token"
+        ]
+      },
+      "UbahSandiInput": {
+        "type": "object",
+        "properties": {
+          "password_lama": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "writeOnly": true
+          },
+          "password_baru": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "writeOnly": true,
+            "description": "Minimal 6 karakter dan maksimal 72 byte UTF-8."
+          },
+          "konfirmasi_password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "writeOnly": true,
+            "description": "Minimal 6 karakter dan maksimal 72 byte UTF-8."
+          }
+        },
+        "required": [
+          "password_lama",
+          "password_baru",
+          "konfirmasi_password"
+        ]
+      },
+      "Pengguna": {
+        "type": "object",
+        "properties": {
+          "id_user": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Rani Putri"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 100,
+            "example": "rani@example.com"
+          },
+          "no_hp": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "example": "081234567890"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "pelanggan"
+            ]
+          }
+        },
+        "required": [
+          "id_user",
+          "nama",
+          "email",
+          "no_hp",
+          "role"
+        ]
+      },
+      "PasanganToken": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token"
+        ]
+      },
+      "Sesi": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/Pengguna"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token",
+          "user"
+        ]
+      },
+      "Koneksi": {
+        "type": "object",
+        "properties": {
+          "application": {
+            "type": "string",
+            "example": "BeauTime API"
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
+          },
+          "database": {
+            "type": "string",
+            "example": "connected"
+          },
+          "status": {
+            "type": "string",
+            "example": "online"
+          }
+        },
+        "required": [
+          "application",
+          "version",
+          "database",
+          "status"
+        ]
+      },
+      "KategoriInput": {
+        "type": "object",
+        "properties": {
+          "nama_kategori": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Care"
+          },
+          "deskripsi": {
+            "type": "string",
+            "nullable": true,
+            "example": "Perawatan rambut dan kulit kepala"
+          }
+        },
+        "required": [
+          "nama_kategori"
+        ]
+      },
+      "KategoriRingkas": {
+        "type": "object",
+        "properties": {
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_kategori": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Care"
+          }
+        },
+        "required": [
+          "id_kategori",
+          "nama_kategori"
+        ]
+      },
+      "Kategori": {
+        "type": "object",
+        "properties": {
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_kategori": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Care"
+          },
+          "deskripsi": {
+            "type": "string",
+            "nullable": true,
+            "example": "Perawatan rambut dan kulit kepala"
+          }
+        },
+        "required": [
+          "id_kategori",
+          "nama_kategori",
+          "deskripsi"
+        ]
+      },
+      "LayananInput": {
+        "type": "object",
+        "properties": {
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_layanan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Spa"
+          },
+          "deskripsi": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Perawatan rambut dan kulit kepala"
+          },
+          "harga": {
+            "oneOf": [
+              {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 99999999.99,
+                "multipleOf": 0.01
+              },
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,8}(?:\\.[0-9]{1,2})?$"
+              }
+            ],
+            "example": 85000,
+            "description": "Nilai positif dengan maksimal dua angka desimal."
+          },
+          "durasi_menit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 60
+          }
+        },
+        "required": [
+          "id_kategori",
+          "nama_layanan",
+          "deskripsi",
+          "harga",
+          "durasi_menit"
+        ]
+      },
+      "LayananRingkas": {
+        "type": "object",
+        "properties": {
+          "id_layanan": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_layanan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Spa"
+          },
+          "deskripsi": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Perawatan rambut dan kulit kepala"
+          },
+          "harga": {
+            "type": "string",
+            "example": "85000.00",
+            "description": "Kolom DECIMAL PostgreSQL dalam respons katalog."
+          },
+          "durasi_menit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 60
+          }
+        },
+        "required": [
+          "id_layanan",
+          "id_kategori",
+          "nama_layanan",
+          "deskripsi",
+          "harga",
+          "durasi_menit"
+        ]
+      },
+      "Layanan": {
+        "type": "object",
+        "properties": {
+          "id_layanan": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_layanan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Spa"
+          },
+          "deskripsi": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Perawatan rambut dan kulit kepala"
+          },
+          "harga": {
+            "type": "string",
+            "example": "85000.00",
+            "description": "Kolom DECIMAL PostgreSQL dalam respons katalog."
+          },
+          "durasi_menit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 60
+          },
+          "kategori": {
+            "$ref": "#/components/schemas/KategoriRingkas"
+          }
+        },
+        "required": [
+          "id_layanan",
+          "id_kategori",
+          "nama_layanan",
+          "deskripsi",
+          "harga",
+          "durasi_menit",
+          "kategori"
+        ]
+      },
+      "DetailKategori": {
+        "type": "object",
+        "properties": {
+          "id_kategori": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_kategori": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Care"
+          },
+          "deskripsi": {
+            "type": "string",
+            "nullable": true,
+            "example": "Perawatan rambut dan kulit kepala"
+          },
+          "layanan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LayananRingkas"
+            }
+          }
+        },
+        "required": [
+          "id_kategori",
+          "nama_kategori",
+          "deskripsi",
+          "layanan"
+        ]
+      },
+      "JadwalInput": {
+        "type": "object",
+        "properties": {
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "status_tersedia": {
+            "type": "boolean",
+            "example": true,
+            "description": "Default true ketika membuat slot."
+          }
+        },
+        "required": [
+          "tanggal",
+          "jam_mulai",
+          "jam_selesai"
+        ]
+      },
+      "UbahJadwalInput": {
+        "type": "object",
+        "properties": {
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "status_tersedia": {
+            "type": "boolean",
+            "example": true,
+            "description": "Default true ketika membuat slot."
+          }
+        },
+        "minProperties": 1,
+        "additionalProperties": false
+      },
+      "Jadwal": {
+        "type": "object",
+        "properties": {
+          "id_jadwal": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "status_tersedia": {
+            "type": "boolean",
+            "example": true,
+            "description": "Default true ketika membuat slot."
+          }
+        },
+        "required": [
+          "id_jadwal",
+          "tanggal",
+          "jam_mulai",
+          "jam_selesai",
+          "status_tersedia"
+        ]
+      },
+      "JadwalBaca": {
+        "type": "object",
+        "properties": {
+          "id_jadwal": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "status_tersedia": {
+            "type": "boolean",
+            "example": true,
+            "description": "Default true ketika membuat slot."
+          },
+          "bisa_dipesan": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id_jadwal",
+          "tanggal",
+          "jam_mulai",
+          "jam_selesai",
+          "status_tersedia",
+          "bisa_dipesan"
+        ]
+      },
+      "BookingInput": {
+        "type": "object",
+        "properties": {
+          "id_layanan": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "id_jadwal": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          }
+        },
+        "required": [
+          "id_layanan",
+          "id_jadwal"
+        ]
+      },
+      "UbahStatusInput": {
+        "type": "object",
+        "properties": {
+          "status_booking": {
+            "type": "string",
+            "enum": [
+              "Diproses",
+              "Selesai"
+            ]
+          }
+        },
+        "required": [
+          "status_booking"
+        ]
+      },
+      "PerubahanBooking": {
+        "type": "object",
+        "properties": {
+          "id_booking": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "status_booking": {
+            "type": "string",
+            "enum": [
+              "Menunggu",
+              "Diproses",
+              "Selesai",
+              "Dibatalkan"
+            ]
+          }
+        },
+        "required": [
+          "id_booking",
+          "status_booking"
+        ]
+      },
+      "Booking": {
+        "type": "object",
+        "properties": {
+          "id_booking": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_pelanggan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Rani Putri"
+          },
+          "id_layanan": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_layanan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Spa"
+          },
+          "harga": {
+            "type": "number",
+            "example": 85000
+          },
+          "durasi_menit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 60
+          },
+          "id_jadwal": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "nomor_antrean": {
+            "type": "string",
+            "example": "BT-20300820-001"
+          },
+          "status_booking": {
+            "type": "string",
+            "enum": [
+              "Menunggu",
+              "Diproses",
+              "Selesai",
+              "Dibatalkan"
+            ],
+            "example": "Menunggu"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2030-08-19T06:00:00Z"
+          }
+        },
+        "required": [
+          "id_booking",
+          "id_user",
+          "nama_pelanggan",
+          "id_layanan",
+          "nama_layanan",
+          "harga",
+          "durasi_menit",
+          "id_jadwal",
+          "tanggal",
+          "jam_mulai",
+          "jam_selesai",
+          "nomor_antrean",
+          "status_booking",
+          "created_at"
+        ]
+      },
+      "DetailBooking": {
+        "type": "object",
+        "properties": {
+          "id_booking": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "id_user": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_pelanggan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Rani Putri"
+          },
+          "id_layanan": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "nama_layanan": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "Hair Spa"
+          },
+          "harga": {
+            "type": "number",
+            "example": 85000
+          },
+          "durasi_menit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 60
+          },
+          "id_jadwal": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "example": 1
+          },
+          "tanggal": {
+            "type": "string",
+            "format": "date",
+            "example": "2030-08-20",
+            "description": "Tanggal kalender salon dalam WIB."
+          },
+          "jam_mulai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "09:00:00"
+          },
+          "jam_selesai": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$",
+            "example": "11:00:00"
+          },
+          "nomor_antrean": {
+            "type": "string",
+            "example": "BT-20300820-001"
+          },
+          "status_booking": {
+            "type": "string",
+            "enum": [
+              "Menunggu",
+              "Diproses",
+              "Selesai",
+              "Dibatalkan"
+            ],
+            "example": "Menunggu"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2030-08-19T06:00:00Z"
+          },
+          "no_hp": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{10,15}$",
+            "example": "081234567890"
+          },
+          "deskripsi": {
+            "type": "string",
+            "minLength": 1,
+            "example": "Perawatan rambut dan kulit kepala"
+          }
+        },
+        "required": [
+          "id_booking",
+          "id_user",
+          "nama_pelanggan",
+          "id_layanan",
+          "nama_layanan",
+          "harga",
+          "durasi_menit",
+          "id_jadwal",
+          "tanggal",
+          "jam_mulai",
+          "jam_selesai",
+          "nomor_antrean",
+          "status_booking",
+          "created_at",
+          "no_hp",
+          "deskripsi"
+        ]
+      },
+      "Gagal": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "nullable": true,
+            "enum": [
+              null
+            ],
+            "example": null
+          }
+        },
+        "required": [
+          "success",
+          "message",
+          "data"
+        ]
+      }
+    },
+    "responses": {
+      "Error400": {
+        "description": "Input atau format JSON tidak valid.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Kredensial salah, token tidak valid, atau sesi telah berakhir.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "Hak akses tidak mencukupi.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Data tidak ditemukan atau di luar akses akun.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error409": {
+        "description": "Data bentrok, duplikat, atau masih memiliki relasi.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error413": {
+        "description": "Ukuran request melebihi batas.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error415": {
+        "description": "Format request tidak didukung.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Kesalahan internal server.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      },
+      "Error503": {
+        "description": "Layanan database belum tersedia.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Gagal"
+            }
+          }
+        }
+      }
+    }
+  }
+}
