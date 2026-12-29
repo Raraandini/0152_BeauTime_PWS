@@ -1,71 +1,126 @@
+"use strict";
+
 require("dotenv").config({ quiet: true });
 
 const express = require("express");
+const path = require("node:path");
+const fs = require("node:fs");
+
+const swagger = require("./docs/swagger");
+const apiRoutes = require("./routes/api");
 
 const {
-    connectDatabase
-} = require("./models");
-
-const apiRoutes = require("./routes/api");
+    notFound,
+    errorMiddleware
+} = require("./middleware/errorMiddleware");
 
 const app = express();
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
 
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+const publicFolder = path.join(
+    __dirname,
+    "public"
+);
 
-// Health Check
-app.get("/api/health", async (req, res) => {
-    try {
-        await connectDatabase();
+const websiteFile = path.join(
+    publicFolder,
+    "index.html"
+);
 
-        return res.status(200).json({
-            success: true,
-            message: "BeauTime API berjalan dengan baik",
-            data: {
-                application: "BeauTime API",
-                version: "1.0.0",
-                database: "connected",
-                status: "online"
-            }
-        });
+// Konfigurasi Express
+app.disable("x-powered-by");
 
-    } catch (error) {
-        console.error(
-            "Database connection failed:",
-            error.message
+app.use(express.json({
+    limit: "512kb"
+}));
+
+app.use(express.urlencoded({
+    extended: false,
+    limit: "512kb"
+}));
+
+// Halaman utama website
+app.get("/", (req, res) => {
+
+    if (!fs.existsSync(websiteFile)) {
+        return res.status(404).send(
+            "File public/index.html tidak ditemukan"
         );
-
-        return res.status(503).json({
-            success: false,
-            message: "Layanan belum tersedia",
-            data: null
-        });
     }
+
+    res.set("Cache-Control", "no-store");
+
+    return res.sendFile(websiteFile);
 });
 
-// API Routes
-app.use("/api", apiRoutes);
+// File HTML, CSS, dan JavaScript
+app.use(express.static(publicFolder));
 
-// Endpoint Not Found
-app.use((req, res) => {
-    return res.status(404).json({
-        success: false,
-        message: "Endpoint tidak ditemukan",
-        data: null
-    });
-});
+// Endpoint API
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+}, apiRoutes);
 
-// Local Server
+// Dokumentasi Swagger
+app.use(swagger);
+
+// Error handling
+app.use(notFound);
+app.use(errorMiddleware);
+
+// Menjalankan server
 if (require.main === module && !process.env.VERCEL) {
-    app.listen(PORT, () => {
+
+    const server = app.listen(PORT);
+
+    server.once("listening", () => {
+
+        console.log("==================================");
+        console.log("     BEAUTIME SERVER RUNNING");
+        console.log("==================================");
+
         console.log(
-            `BeauTime API berjalan di http://localhost:${PORT}`
+            `Website    : http://localhost:${PORT}`
         );
+
+        console.log(
+            `Swagger    : http://localhost:${PORT}/api-docs`
+        );
+
+        console.log(
+            `API Health : http://localhost:${PORT}/api/health`
+        );
+
+        console.log(
+            "Folder website:",
+            publicFolder
+        );
+
+        console.log(
+            "Index HTML ditemukan:",
+            fs.existsSync(websiteFile)
+        );
+
+        console.log("==================================");
+    });
+
+    server.once("error", error => {
+
+        if (error.code === "EADDRINUSE") {
+            console.error(
+                `ERROR: Port ${PORT} sudah digunakan aplikasi lain.`
+            );
+        } else {
+            console.error(
+                "Server gagal dijalankan:",
+                error.message
+            );
+        }
+
+        process.exitCode = 1;
     });
 }
 
-// Export Express Application
 module.exports = app;
