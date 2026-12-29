@@ -1,57 +1,37 @@
+﻿"use strict";
+
 require("dotenv").config({ quiet: true });
 
 const express = require("express");
+const path = require("path");
+
+const apiRoutes = require("./routes/api");
+const swaggerRoutes = require("./docs/swagger");
 
 const {
-    connectDatabase
-} = require("./config/db");
+    notFound,
+    errorMiddleware
+} = require("./middleware/errorMiddleware");
 
 const app = express();
-
 const PORT = process.env.PORT || 3000;
 
 // Middleware
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Health Check
-app.get("/api/health", async (req, res) => {
-    try {
-        await connectDatabase();
+// REST API
+app.use("/api", apiRoutes);
 
-        return res.status(200).json({
-            success: true,
-            message: "BeauTime API berjalan dengan baik",
-            data: {
-                application: "BeauTime API",
-                version: "1.0.0",
-                database: "connected",
-                status: "online"
-            }
-        });
+// Swagger Documentation
+app.use("/", swaggerRoutes);
 
-    } catch (error) {
-        console.error(
-            "Database connection failed:",
-            error.message
-        );
+// Website BeauTime
+app.use(express.static(path.join(__dirname, "public")));
 
-        return res.status(503).json({
-            success: false,
-            message: "Layanan belum tersedia",
-            data: null
-        });
-    }
-});
-
-// Endpoint Not Found
-app.use((req, res) => {
-    return res.status(404).json({
-        success: false,
-        message: "Endpoint tidak ditemukan",
-        data: null
-    });
-});
+// Error Handling
+app.use(notFound);
+app.use(errorMiddleware);
 
 // Local Server
 if (require.main === module && !process.env.VERCEL) {
@@ -62,5 +42,5 @@ if (require.main === module && !process.env.VERCEL) {
     });
 }
 
-// Export Express Application
+// Export for Vercel
 module.exports = app;
