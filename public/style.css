@@ -1,0 +1,505 @@
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --wine: #842849;
+    --line: #e8d9d6;
+    --soft: #f7e7e7;
+}
+
+body {
+    margin: 0;
+    color: #402431;
+    background: #fffbf7;
+    font: 15px/1.55 Arial, sans-serif;
+}
+
+/* LAYOUT UTAMA */
+
+header,
+nav,
+main {
+    width: min(1110px, 91%);
+    margin: auto;
+}
+
+header,
+.row,
+#account,
+#talk {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+header {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+/* TYPOGRAPHY */
+
+strong,
+h1,
+h2,
+h3 {
+    font: normal 32px Georgia, serif;
+    margin: 0;
+    color: #582238;
+}
+
+strong {
+    letter-spacing: -1.5px;
+    color: var(--wine);
+}
+
+h1 {
+    font-size: clamp(44px, 6vw, 84px);
+    line-height: 1;
+    letter-spacing: -.05em;
+    margin-top: 20px;
+}
+
+i {
+    color: var(--wine);
+}
+
+h3 {
+    font-size: 23px;
+}
+
+small {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--wine);
+    letter-spacing: 1px;
+}
+
+p {
+    margin: 8px 0 18px;
+    color: #735b66;
+    white-space: pre-line;
+}
+
+/* BUTTON */
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    border-radius: 12px;
+    padding: 11px 15px;
+}
+
+button {
+    background: var(--wine);
+    color: white;
+    cursor: pointer;
+    border: 0;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+button:hover {
+    filter: brightness(.91);
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.light,
+nav button,
+#tips button {
+    background: var(--soft);
+    color: var(--wine);
+}
+
+/* NAVIGASI */
+
+nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 15px 0;
+}
+
+nav button {
+    white-space: nowrap;
+    background: transparent;
+}
+
+nav .active {
+    background: var(--wine);
+    color: white;
+}
+
+/* HALAMAN LOGIN */
+
+main {
+    padding: 12px 0 110px;
+}
+
+main:has(#intro:not([hidden])):not(.inside) {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 6%;
+}
+
+#intro {
+    overflow: hidden;
+    background: linear-gradient(
+        135deg,
+        #faece4,
+        #f6d5d9
+    );
+    padding: 10% 9% 0;
+    border-radius: 32px;
+}
+
+svg {
+    display: block;
+    width: 115%;
+    margin: 0 -8%;
+}
+
+/* CARD DAN MODAL */
+
+article,
+dialog,
+aside {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    color: inherit;
+    overflow-wrap: anywhere;
+    box-shadow: 0 10px 32px #64233b09;
+}
+
+main:not(.inside) #view article {
+    padding: 8%;
+}
+
+/* FORM */
+
+form,
+label {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+}
+
+form {
+    gap: 16px;
+    margin: 16px 0;
+}
+
+label {
+    font-weight: 600;
+    font-size: 14px;
+}
+
+input,
+select,
+textarea {
+    min-width: 0;
+    width: 100%;
+    background: white;
+    border: 1px solid #dacbd0;
+    color: inherit;
+    font-weight: 400;
+    font-size: 16px;
+}
+
+:focus-visible {
+    outline: 2px solid #be6a8a;
+    outline-offset: 2px;
+}
+
+/* DAFTAR DATA */
+
+.grid {
+    display: grid;
+    gap: 16px;
+    margin-top: 12px;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(295px, 100%), 1fr)
+    );
+}
+
+article {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+article .row {
+    margin-top: auto;
+}
+
+.row,
+#tips {
+    flex-wrap: wrap;
+}
+
+/* DASHBOARD ADMIN */
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 20px 0 28px;
+}
+
+.stats button {
+    padding: 20px;
+    background: #f7e4e6;
+    color: #782c49;
+    text-align: left;
+}
+
+.stats button:nth-child(2) {
+    background: #e7eee5;
+    color: #425e4d;
+}
+
+.stats button:last-child {
+    background: #f8ebd7;
+    color: #875129;
+}
+
+.stats b {
+    display: block;
+    font: 36px Georgia;
+}
+
+/* MODAL */
+
+dialog {
+    width: min(445px, 94%);
+    max-height: 88dvh;
+}
+
+dialog::backdrop {
+    background: #32142370;
+}
+
+.error {
+    color: #a21e3c;
+    font-weight: 600;
+}
+
+/* CHATBOT */
+
+#chat {
+    position: fixed;
+    bottom: 22px;
+    right: 4%;
+    box-shadow: 0 8px 20px #61213c33;
+    padding: 15px 20px;
+    border-radius: 30px;
+}
+
+aside {
+    position: fixed;
+    right: 4%;
+    bottom: 88px;
+    width: min(375px, 92%);
+    height: min(515px, 78dvh);
+    padding: 16px;
+    box-shadow: 0 20px 80px #54103533;
+}
+
+aside:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#close {
+    background: transparent;
+    color: var(--wine);
+    font-size: 24px;
+    padding: 0 8px;
+}
+
+#log {
+    flex: 1;
+    overflow: auto;
+}
+
+#log p {
+    padding: 12px;
+    background: #f7f2ee;
+    border-radius: 15px;
+    width: fit-content;
+    max-width: 92%;
+    margin: 8px 0;
+    color: inherit;
+}
+
+#log .mine {
+    background: var(--wine);
+    color: white;
+    margin-left: auto;
+}
+
+#tips {
+    display: flex;
+    gap: 5px;
+}
+
+#tips button {
+    font-size: 12px;
+    padding: 7px 10px;
+}
+
+#talk {
+    margin: 0;
+}
+
+#talk input {
+    flex: 1;
+}
+
+#talk button {
+    white-space: nowrap;
+}
+
+/* KATALOG PELANGGAN */
+
+.inside #intro {
+    position: relative;
+    padding: 28px 5%;
+    margin-bottom: 24px;
+    border-radius: 22px;
+}
+
+.inside h1 {
+    font-size: clamp(32px, 4vw, 56px);
+    margin: 10px 0;
+}
+
+.inside #intro p {
+    margin: 0;
+}
+
+.inside svg {
+    position: absolute;
+    width: min(40%, 355px);
+    right: 1%;
+    bottom: 0;
+    margin: 0;
+}
+
+/* PENCARIAN */
+
+.tools {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.tools form {
+    flex: 1;
+    flex-wrap: nowrap;
+}
+
+.tools button {
+    white-space: nowrap;
+}
+
+.tools input {
+    flex: 1;
+    width: 0;
+}
+
+#account {
+    max-width: 55%;
+    overflow-wrap: anywhere;
+}
+
+/* RESPONSIVE MOBILE */
+
+@media(max-width: 760px) {
+
+    main:has(#intro:not([hidden])):not(.inside) {
+        display: block;
+    }
+
+    nav:empty {
+        display: none;
+    }
+
+    nav button {
+        padding: 10px;
+        font-size: 13px;
+    }
+
+    .inside #intro {
+        padding: 15px 5%;
+    }
+
+    .inside h1 {
+        max-width: 60%;
+        font-size: 28px;
+    }
+
+    .tools button {
+        padding: 10px;
+    }
+
+    #intro {
+        padding: 22px;
+        position: relative;
+        margin-bottom: 18px;
+    }
+
+    #intro p {
+        display: none;
+    }
+
+    svg {
+        position: absolute;
+        width: 46%;
+        right: 2%;
+        bottom: 0;
+    }
+
+    h1 {
+        font-size: 10vw;
+        margin-top: 8px;
+    }
+
+    strong,
+    h2 {
+        font-size: 25px;
+    }
+
+    .stats {
+        gap: 5px;
+    }
+
+    .stats button {
+        padding: 10px 5px;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    #account {
+        font-size: 0;
+        gap: 0;
+    }
+
+    article,
+    dialog {
+        padding: 18px;
+    }
+}
